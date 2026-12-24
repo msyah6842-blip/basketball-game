@@ -20,3 +20,8 @@ jobs:
         with:
           name: basketball-apk
           path: bin/*.apk
+- name: Preinstall stable Android build-tools
+  run: |
+    yes | sdkmanager "build-tools;37.0.0"
+    - name: Clean cache
+  run: rm -rf ~/.buildozer .buildozer
