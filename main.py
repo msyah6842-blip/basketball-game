@@ -4,7 +4,6 @@ import sys
 
 pygame.init()
 
-# تمام‌صفحه برای اندروید (روی ویندوز هم پنجره باز می‌کند)
 screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
 W, H = screen.get_size()
 pygame.display.set_caption("Basketball")
@@ -13,7 +12,6 @@ clock = pygame.time.Clock()
 font = pygame.font.Font(None, 28)
 font_big = pygame.font.Font(None, 44)
 
-# ابعاد منطقی ثابت (900x600) که روی هر صفحه‌ای مقیاس می‌شود
 BW, BH = 900, 600
 base = pygame.Surface((BW, BH))
 
@@ -29,15 +27,12 @@ def calculate_shot(entry_deg):
     dy = target_y - start_y
     beta = math.radians(entry_deg)
     tan_beta = math.tan(beta)
-
     denom = 2.0 * (dx * tan_beta - dy)
     vx_sq = G * dx * dx / denom
     vx = math.sqrt(vx_sq)
-
     t_hit = dx / vx
     vy_target = vx * tan_beta
     vy0 = vy_target - G * t_hit
-
     speed = math.hypot(vx, vy0)
     launch_angle = math.degrees(math.atan2(-vy0, vx))
     return vx, vy0, speed, launch_angle, t_hit
@@ -61,14 +56,12 @@ def draw_basketball(surf, x, y, r):
 def draw_hoop_back(surf):
     pygame.draw.rect(surf, (220, 220, 220), (target_x + 46, target_y - 80, 12, 130), border_radius=3)
     pygame.draw.rect(surf, (255, 90, 0), (target_x + 46, target_y - 60, 12, 70), 2)
-
     rx, ry = 46, 12
     back_pts = []
     for i in range(18):
         a = math.pi + (math.pi * i / 17)
         back_pts.append((target_x + rx * math.cos(a), target_y + ry * math.sin(a)))
     pygame.draw.lines(surf, (200, 70, 0), False, back_pts, 4)
-
     for i in range(-3, 4):
         x_top = target_x + i * 12
         x_bot = target_x + i * 6
@@ -82,12 +75,10 @@ def draw_hoop_front(surf):
         a = math.pi * i / 17
         front_pts.append((target_x + rx * math.cos(a), target_y + ry * math.sin(a)))
     pygame.draw.lines(surf, (255, 100, 0), False, front_pts, 5)
-
     for i in range(-3, 4):
         x_top = target_x + i * 12
         x_bot = target_x + i * 6
         pygame.draw.line(surf, (220, 230, 240), (x_top, target_y + 6), (x_bot, target_y + 95), 2)
-
     pygame.draw.line(surf, (220, 230, 240), (target_x - 20, target_y + 95), (target_x + 20, target_y + 95), 2)
 
 
@@ -99,20 +90,16 @@ def draw_button(surf, rect, text, active=False):
     surf.blit(txt, (rect.centerx - txt.get_width() // 2, rect.centery - txt.get_height() // 2))
 
 
-# محاسبه اولیه
 vx, vy0, speed, launch_angle, t_hit = calculate_shot(ENTRY_DEG)
 
 t = 0.0
 running = True
-
-# دکمه‌های لمسی در مختصات منطقی 900x600
 btn_minus = pygame.Rect(20, 520, 150, 60)
 btn_plus = pygame.Rect(190, 520, 150, 60)
 btn_shoot = pygame.Rect(680, 520, 200, 60)
 
 while running:
     dt = clock.tick(60) / 1000.0
-
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             running = False
@@ -124,7 +111,6 @@ while running:
             mx, my = event.x * W, event.y * H
 
         if mx is not None:
-            # تبدیل مختصات لمس/ماوس به مختصات منطقی 900x600
             lx = mx * BW / W
             ly = my * BH / H
             pos = (lx, ly)
@@ -139,50 +125,45 @@ while running:
             elif btn_shoot.collidepoint(pos):
                 t = 0.0
             else:
-                # لمس هر جای دیگر صفحه = پرتاب مجدد
                 t = 0.0
 
-            t += dt
-            if t > t_hit + 1.5:
-                t = 0.0
+    t += dt
+    if t > t_hit + 1.5:
+        t = 0.0
 
-            base.fill((20, 28, 38))
-            pygame.draw.line(base, (70, 90, 110), (0, BH - 20), (BW, BH - 20), 3)
+    base.fill((20, 28, 38))
+    pygame.draw.line(base, (70, 90, 110), (0, BH - 20), (BW, BH - 20), 3)
 
-            # مسیر پیش‌بینی
-            for i in range(0, int(t_hit * 60) + 1, 2):
-                px, py = ball_pos(i / 60.0, vx, vy0)
-                if 0 <= px < BW and 0 <= py < BH:
-                    pygame.draw.circle(base, (70, 160, 230), (int(px), int(py)), 2)
+    for i in range(0, int(t_hit * 60) + 1, 2):
+        px, py = ball_pos(i / 60.0, vx, vy0)
+        if 0 <= px < BW and 0 <= py < BH:
+            pygame.draw.circle(base, (70, 160, 230), (int(px), int(py)), 2)
 
-            draw_hoop_back(base)
+    draw_hoop_back(base)
+    bx, by = ball_pos(t, vx, vy0)
+    in_hoop_zone = (t >= t_hit - 0.05) and (by < target_y + 100)
+    if not in_hoop_zone:
+        draw_basketball(base, bx, by, BALL_R)
+        draw_hoop_front(base)
+    else:
+        draw_hoop_front(base)
+        draw_basketball(base, bx, by, BALL_R)
 
-            bx, by = ball_pos(t, vx, vy0)
-            in_hoop_zone = (t >= t_hit - 0.05) and (by < target_y + 100)
-            if not in_hoop_zone:
-                draw_basketball(base, bx, by, BALL_R)
-                draw_hoop_front(base)
-            else:
-                draw_hoop_front(base)
-                draw_basketball(base, bx, by, BALL_R)
+    base.blit(font.render(f"Speed: {speed:.1f} px/s", True, (255, 255, 255)), (20, 15))
+    base.blit(font.render(f"Launch Angle: {launch_angle:.2f} deg", True, (255, 230, 120)), (20, 45))
+    base.blit(font.render(f"Entry Angle: {ENTRY_DEG:.1f} deg", True, (120, 220, 255)), (20, 75))
 
-            # متن محاسبات
-            base.blit(font.render(f"Speed: {speed:.1f} px/s", True, (255, 255, 255)), (20, 15))
-            base.blit(font.render(f"Launch Angle: {launch_angle:.2f} deg", True, (255, 230, 120)), (20, 45))
-            base.blit(font.render(f"Entry Angle: {ENTRY_DEG:.1f} deg", True, (120, 220, 255)), (20, 75))
+    if t >= t_hit and t <= t_hit + 1.3:
+        goal_txt = font_big.render("GOAL!", True, (90, 255, 120))
+        base.blit(goal_txt, (BW // 2 - goal_txt.get_width() // 2, 25))
 
-            if t >= t_hit and t <= t_hit + 1.3:
-                goal_txt = font_big.render("GOAL!", True, (90, 255, 120))
-                base.blit(goal_txt, (BW // 2 - goal_txt.get_width() // 2, 25))
+    draw_button(base, btn_minus, "Angle -")
+    draw_button(base, btn_plus, "Angle +")
+    draw_button(base, btn_shoot, "SHOOT", active=True)
 
-            draw_button(base, btn_minus, "Angle -")
-            draw_button(base, btn_plus, "Angle +")
-            draw_button(base, btn_shoot, "SHOOT", active=True)
+    scaled = pygame.transform.scale(base, (W, H))
+    screen.blit(scaled, (0, 0))
+    pygame.display.flip()
 
-            # مقیاس‌دهی و نمایش روی صفحه گوشی
-            scaled = pygame.transform.scale(base, (W, H))
-            screen.blit(scaled, (0, 0))
-            pygame.display.flip()
-
-        pygame.quit()
-        sys.exit()
+pygame.quit()
+sys.exit()
