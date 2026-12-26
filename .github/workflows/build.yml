@@ -31,8 +31,6 @@ jobs:
           # نصب build-tools پایدار در ریشه SDK (نه داخل cmdline-tools)
           yes | sdkmanager --sdk_root="$SDK_ROOT" "build-tools;37.0.0"
           yes | sdkmanager --licenses
-      - name: Clean cache
-        run: rm -rf ~/.buildozer .buildozer
       - name: Build APK
         run: |
           export JAVA_HOME=/usr/lib/jvm/temurin-17-jdk-amd64
